@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>材料出庫 / Material Issue</title>
+    <link href="/css/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 p-4 md:p-8">
+
+<div class="max-w-xl mx-auto bg-white p-6 md:p-10 rounded-lg shadow-xl">
+    <h1 class="text-2xl md:text-3xl font-bold text-center text-gray-800 mb-6">
+        材料出庫 / Material Issue
+    </h1>
+    
+    <form method="POST" id="issueForm">
+
+        <label for="Mtrl_barcode" class="block text-sm font-medium text-gray-700 mb-1">
+            材料條碼 (Mtrl_barcode) (可批次輸入，每行一個) / Material Barcodes (Batch input, one per line):
+        </label>
+        <textarea id="Mtrl_barcode" name="Mtrl_barcode" rows="6" 
+                  class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-green-500 focus:border-green-500 mb-4"
+                  placeholder="請在此輸入條碼，每行一個 / Enter barcodes here, one per line."></textarea>
+
+        <div id="barcodeList" class="mb-4 p-3 bg-gray-50 border border-gray-200 rounded-md">
+            <h3 class="text-sm font-semibold text-gray-600 mb-2">已輸入條碼清單 / Entered Barcode List:</h3>
+            <ul id="barcodeUl" class="text-sm list-disc list-inside space-y-1 max-h-40 overflow-y-auto"></ul>
+        </div>
+        
+        <div id="barcodeCount" class="text-sm font-medium text-gray-600 mb-6 text-right">
+            筆數 / Count: 0
+        </div>
+        
+        <button type="submit" 
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg shadow-lg transition duration-150 ease-in-out">
+            發料 / Issue Material
+        </button>
+    </form>
+
+    <div id="message" class="mt-6 p-4 rounded-md hidden" role="alert"></div>
+</div>
+
+<script src="../js/jquery-3.6.0.min.js"></script>
+<script>
+    // 統一處理清單和計數的函數
+    function updateBarcodeList() {
+        const barcodeTextarea = document.getElementById('Mtrl_barcode');
+        const barcodesText = barcodeTextarea.value;
+        // 確保換行符號被識別，並去除空白行
+        const barcodes = barcodesText.split('\n').map(barcode => barcode.trim()).filter(barcode => barcode.length > 0);
+        const uniqueBarcodes = [...new Set(barcodes)]; 
+
+        const barcodeUl = document.getElementById('barcodeUl');
+        barcodeUl.innerHTML = ''; 
+
+        uniqueBarcodes.forEach(barcode => {
+            const listItem = document.createElement('li');
+            listItem.textContent = barcode;
+            barcodeUl.appendChild(listItem);
+        });
+
+        const barcodeCountDiv = document.getElementById('barcodeCount');
+        barcodeCountDiv.textContent = `筆數 / Count: ${uniqueBarcodes.length}`;
+        
+        // 將去重後的條碼寫回 textarea
+        barcodeTextarea.value = uniqueBarcodes.join('\n');
+    }
+
+    // 監聽輸入框的變動
+    document.getElementById('Mtrl_barcode').addEventListener('input', updateBarcodeList);
+    // 頁面載入時初始化一次
+    document.addEventListener('DOMContentLoaded', updateBarcodeList);
+
+    // 表單提交事件處理
+    document.getElementById('issueForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const messageDiv = document.getElementById('message');
+        
+        if (!formData.get('Mtrl_barcode').trim()) {
+            messageDiv.textContent = '請輸入材料條碼 / Please enter material barcodes.';
+            messageDiv.className = 'mt-6 p-4 rounded-md bg-red-100 text-red-800 border border-red-400';
+            messageDiv.classList.remove('hidden');
+            return;
+        }
+
+        // 提交請求，使用相對路徑
+        fetch('mtrl_issue_discount.php', { 
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.text().then(text => { 
+                    throw new Error(`HTTP Error ${response.status}: ${text}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            messageDiv.textContent = data.message;
+            messageDiv.classList.remove('hidden');
+
+            if (data.success) {
+                messageDiv.className = 'mt-6 p-4 rounded-md bg-green-100 text-green-800 border border-green-400';
+                document.getElementById('Mtrl_barcode').value = '';
+                updateBarcodeList();
+            } else {
+                messageDiv.className = 'mt-6 p-4 rounded-md bg-red-100 text-red-800 border border-red-400';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            messageDiv.textContent = `發料失敗，請檢查錯誤資訊: ${error.message} / Issue failed. Check error details: ${error.message}`;
+            messageDiv.className = 'mt-6 p-4 rounded-md bg-red-100 text-red-800 border border-red-400';
+            messageDiv.classList.remove('hidden');
+        });
+    });
+</script>
+
+</body>
+</html>

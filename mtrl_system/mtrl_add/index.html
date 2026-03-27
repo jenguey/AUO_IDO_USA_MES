@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Receiving / 物料入庫作業</title>
+    <link href="/css/tailwind.min.css" rel="stylesheet">
+    <style>
+        /* 解決 select 在某些瀏覽器背景圖問題 */
+        select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans leading-normal tracking-normal">
+
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <div class="bg-white shadow-md rounded px-8 pt-6 pb-8 mb-4">
+            <h1 class="text-2xl font-bold mb-6 text-gray-800 border-b pb-2">Material Receiving / 物料入庫作業</h1>
+            
+            <form id="mtrlIssueForm" action="insert_issue.php" method="post">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="mtrl_type">Type / 類型 (Mtrl_type)</label>
+                        <select id="mtrl_type" name="mtrl_type" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
+                            <option value="">Select Type / 請選擇類型</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="vendor">Vendor / 供應商 (Vendor)</label>
+                        <select id="vendor" name="vendor" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required disabled>
+                            <option value="">Select Vendor / 請選擇供應商</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="brand">Brand / 品牌 (Brand)</label>
+                        <select id="brand" name="brand" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required disabled>
+                            <option value="">Select Brand / 請選擇品牌</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="model">Model / 型號 (Model)</label>
+                        <select id="model" name="model" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required disabled>
+                            <option value="">Select Model / 請選擇型號</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <script>
+                        // 動態生成 Spec 欄位
+                        for(let i=1; i<=10; i++) {
+                            document.write(`
+                                <div>
+                                    <label class="block text-gray-700 text-sm font-bold mb-1" for="spec${i}">Spec${i} / 規格${i}</label>
+                                    <select id="spec${i}" name="spec${i}" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 text-sm leading-tight focus:outline-none focus:shadow-outline" disabled>
+                                        <option value="">Select / 請選擇</option>
+                                    </select>
+                                </div>
+                            `);
+                        }
+                    </script>
+                </div> -->
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <script>
+                    // 動態生成 Spec 欄位
+                    for(let i=1; i<=10; i++) {
+                        // 判斷是否需要加入特定後綴
+                        let suffix = "";
+                        if(i === 1) suffix = "(友達PN)";
+                        if(i === 2) suffix = "(壹東PN)";
+
+                        document.write(`
+                            <div>
+                                <label class="block text-gray-700 text-sm font-bold mb-1" for="spec${i}">
+                                    Spec${i} / 規格${i}${suffix}
+                                </label>
+                                <select id="spec${i}" name="spec${i}" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 text-sm leading-tight focus:outline-none focus:shadow-outline" disabled>
+                                    <option value="">Select / 請選擇</option>
+                                </select>
+                            </div>
+                        `);
+                    }
+                </script>
+            </div>
+
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="mtrl_name">Material Name / 材料名稱 (Mtrl_name)</label>
+                    <select id="mtrl_name" name="mtrl_name" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-blue-50" required disabled>
+                        <option value="">Select Material / 請選擇材料名稱</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-gray-700 text-sm font-bold mb-2" for="Mtrl_barcode">
+                        Barcodes / 材料條碼 (Batch Input / 可批次輸入，每行一個)
+                    </label>
+                    <textarea id="Mtrl_barcode" name="Mtrl_barcode" rows="5" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline font-mono" placeholder="Scan barcode here..."></textarea>
+                    <div class="flex justify-between mt-2">
+                        <div id="barcodeCount" class="text-sm font-bold text-blue-600">Count: 0 / 筆數: 0</div>
+                        <button type="button" id="clearBarcodes" class="text-xs text-red-500 hover:underline">Clear / 清除</button>
+                    </div>
+                    <div id="barcodeList" class="mt-2 text-xs text-gray-500 max-h-32 overflow-y-auto border p-2 rounded bg-gray-50 hidden"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="total_qty">Qty / 數量 (Total_qty)</label>
+                        <input type="number" id="total_qty" name="total_qty" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required min="0" step="0.01">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-2" for="product_date">Mfg Date / 生產日期</label>
+                        <input type="date" id="product_date" name="product_date" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded focus:outline-none focus:shadow-outline transition duration-300">
+                        Submit / 提交
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 定義元素
+            const els = {
+                type: document.getElementById('mtrl_type'),
+                vendor: document.getElementById('vendor'),
+                brand: document.getElementById('brand'),
+                model: document.getElementById('model'),
+                name: document.getElementById('mtrl_name'),
+                specs: {},
+                barcodeInput: document.getElementById('Mtrl_barcode'),
+                barcodeList: document.getElementById('barcodeList'),
+                barcodeCount: document.getElementById('barcodeCount'),
+                clearBtn: document.getElementById('clearBarcodes'),
+                qty: document.getElementById('total_qty')
+            };
+
+            // 初始化 Spec 元素及 Spec Array
+            const specArray = [];
+            for(let i = 1; i <= 10; i++) {
+                const specEl = document.getElementById(`spec${i}`);
+                els.specs[`spec${i}`] = specEl;
+                specArray.push(specEl);
+            }
+            
+            // 工具函式：清空並禁用
+            const resetSelect = (el, defaultText = "Select / 請選擇") => {
+                el.innerHTML = `<option value="">${defaultText}</option>`;
+                el.disabled = true;
+            };
+
+            // 工具函式：啟用並填入資料
+            const populateSelect = (el, options) => {
+                el.disabled = false;
+                if (options && options.length > 0) {
+                    options.forEach(opt => {
+                        const option = document.createElement('option');
+                        option.value = opt;
+                        option.textContent = opt;
+                        el.appendChild(option);
+                    });
+                } else {
+                    el.disabled = true; // 如果回傳為空，保持禁用狀態
+                }
+            };
+
+            // API 請求函式
+            async function fetchOptions(params, targetEl, specCol = null) {
+                let url = 'get_options.php?' + new URLSearchParams(params).toString();
+                if (specCol) url += `&spec_column=${specCol}`;
+                
+                try {
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (data) populateSelect(targetEl, data);
+                } catch (e) {
+                    console.error('Fetch error:', e);
+                }
+            }
+
+            // 級聯邏輯 (負責載入下一個目標欄位)
+            const cascade = (sourceEl, targetEl, type, resetTargets = []) => {
+                sourceEl.addEventListener('change', function() {
+                    // 重置所有下游欄位 (包括目標、規格和材料名稱)
+                    resetTargets.forEach(el => resetSelect(el));
+                    specArray.forEach(el => resetSelect(el)); // 重置所有 Specs
+                    resetSelect(els.name);
+
+                    const currentParams = {
+                        mtrl_type: els.type.value,
+                        vendor: els.vendor.value,
+                        brand: els.brand.value,
+                        model: els.model.value // 在這裡仍然是舊值，但影響不大
+                    };
+
+                    if (this.value) {
+                        // 修正：這裡只應該載入下一個目標欄位
+                        fetchOptions({...currentParams, type: type}, targetEl);
+                    }
+                });
+            };
+
+            // --- 事件綁定 ---
+
+            // 初始加載 Mtrl_type
+            fetchOptions({type: 'mtrl_type'}, els.type); 
+
+            // 綁定級聯事件 (Type -> Vendor -> Brand -> Model)
+            // 當 Type 變動，重置 Vendor, Brand, Model
+            cascade(els.type, els.vendor, 'vendor', [els.vendor, els.brand, els.model]); 
+            // 當 Vendor 變動，重置 Brand, Model
+            cascade(els.vendor, els.brand, 'brand', [els.brand, els.model]);
+            // 當 Brand 變動，重置 Model
+            cascade(els.brand, els.model, 'model', [els.model]);
+
+            // Model 選定後，載入所有 Specs
+            const loadSpecsAndName = () => {
+                // 重置所有 Specs 和 Mtrl_name
+                specArray.forEach(el => resetSelect(el));
+                resetSelect(els.name);
+
+                if (els.model.value) {
+                    const currentParams = {
+                        mtrl_type: els.type.value,
+                        vendor: els.vendor.value,
+                        brand: els.brand.value,
+                        model: els.model.value 
+                    };
+
+                    // 載入所有 Specs
+                    for(let i = 1; i <= 10; i++) {
+                        const key = `spec${i}`;
+                        fetchOptions({...currentParams, type: key}, els.specs[key], `Spec${i}`);
+                    }
+                    
+                    // Model 改變後也應該立即嘗試更新 Mtrl_name (如果沒有 Specs 也要能選)
+                    handleSpecChange();
+                }
+            }
+
+            els.model.addEventListener('change', loadSpecsAndName);
+
+            // Spec 變更監聽器 (任一 Spec 變更都會嘗試刷新 Mtrl_name)
+            const handleSpecChange = () => {
+                resetSelect(els.name);
+                
+                const params = {
+                    type: 'mtrl_name',
+                    mtrl_type: els.type.value,
+                    vendor: els.vendor.value,
+                    brand: els.brand.value,
+                    model: els.model.value
+                };
+                
+                // 加入所有已選的 Spec
+                for(let i = 1; i <= 10; i++) {
+                    const val = els.specs[`spec${i}`].value;
+                    if(val) params[`spec${i}`] = val;
+                }
+
+                if(params.model) {
+                    fetchOptions(params, els.name);
+                }
+            };
+
+            // 讓所有 Spec 變動時也觸發 Name 搜尋
+            Object.values(els.specs).forEach(spec => spec.addEventListener('change', handleSpecChange));
+
+            // 獲取預設數量
+            els.name.addEventListener('change', async function() {
+                if(this.value) {
+                    try {
+                        // 注意：您需要一個 get_default_qty.php 來處理這個請求
+                        const res = await fetch(`get_default_qty.php?mtrl_name=${encodeURIComponent(this.value)}`);
+                        const data = await res.json();
+                        els.qty.value = data.default_qty || 0;
+                    } catch(e) { console.error('Error fetching default quantity:', e); }
+                }
+            });
+
+            // 條碼處理
+            els.barcodeInput.addEventListener('input', function() {
+                const lines = this.value.split('\n').filter(line => line.trim() !== '');
+                els.barcodeCount.textContent = `Count: ${lines.length} / 筆數: ${lines.length}`;
+                
+                if (lines.length > 0) {
+                    els.barcodeList.innerHTML = lines.map(b => `<div class="truncate">${b}</div>`).join('');
+                    els.barcodeList.classList.remove('hidden');
+                } else {
+                    els.barcodeList.classList.add('hidden');
+                }
+            });
+
+            els.clearBtn.addEventListener('click', () => {
+                els.barcodeInput.value = '';
+                els.barcodeInput.dispatchEvent(new Event('input'));
+            });
+
+            // 設置今天日期為預設
+            document.getElementById('product_date').valueAsDate = new Date();
+        });
+    </script>
+</body>
+</html>
